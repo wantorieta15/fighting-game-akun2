@@ -26,6 +26,8 @@ function makeFighter(def, x, facing) {
     hp: 100,
     meter: 0,
     wins: 0,
+    combo: 0, // consecutive hits landed; resets when the streak lapses
+    comboT: 0, // ticks left before the combo window closes
     state: 'idle',
     stateT: 0,
     atk: null, // { move, t, hitDone }
@@ -53,6 +55,7 @@ export function createMatch(seed, mode) {
     particles: [],
     events: [], // consumed by the renderer/audio each tick
     shake: 0,
+    hitstop: 0, // freeze frames after a hit lands (deterministic counter)
   };
   return match;
 }
@@ -61,8 +64,10 @@ function startRound(match) {
   const [a, b] = match.fighters;
   a.x = 380; a.y = FLOOR_Y; a.vx = 0; a.vy = 0; a.hp = 100; a.meter = 0;
   a.state = 'idle'; a.stateT = 0; a.atk = null; a.onGround = true; a.ko = false; a.facing = 1;
+  a.combo = 0; a.comboT = 0;
   b.x = 900; b.y = FLOOR_Y; b.vx = 0; b.vy = 0; b.hp = 100; b.meter = 0;
   b.state = 'idle'; b.stateT = 0; b.atk = null; b.onGround = true; b.ko = false; b.facing = -1;
+  b.combo = 0; b.comboT = 0;
   match.projectiles = [];
   match.particles = [];
   match.timer = ROUND_TIME_SEC * 60;
@@ -124,6 +129,13 @@ function applyHit(match, att, def, move) {
   def.hp = Math.max(0, def.hp - move.damage);
   def.meter = Math.min(100, def.meter + 4);
   att.meter = Math.min(100, att.meter + move.meterGain);
+  // Combo: the attacker extends the streak, the defender's streak ends.
+  att.combo += 1;
+  att.comboT = 75; // ~1.25s to land the next hit and keep the combo alive
+  def.combo = 0;
+  def.comboT = 0;
+  // Hitstop: freeze the whole fight a few ticks so the hit lands with weight.
+  match.hitstop = Math.max(match.hitstop, move.hitstop ?? 0);
   def.state = 'hit';
   def.stateT = 0;
   def.atk = null;
@@ -317,6 +329,15 @@ export function stepMatch(match, in1, in2) {
   }
 
   // phase === 'fight'
+  // Hitstop: the whole fight freezes a few ticks after a hit lands
+  // (particles keep drifting); the timer freezes too, so the freeze
+  // costs neither side any round time. Fully deterministic: hitstop is
+  // a plain counter set by applyHit, never the wall clock.
+  if (match.hitstop > 0) {
+    match.hitstop--;
+    stepParticles(match);
+    return;
+  }
   match.phaseT++;
   match.timer--;
   // Fighters step in alternating order (tick parity) so neither side gets
@@ -341,6 +362,14 @@ export function stepMatch(match, in1, in2) {
 
   stepProjectiles(match);
   stepParticles(match);
+
+  // Combo windows tick down; a streak lapses if no hit lands in time.
+  for (const f of match.fighters) {
+    if (f.comboT > 0) {
+      f.comboT--;
+      if (f.comboT === 0) f.combo = 0;
+    }
+  }
 
   // KO?
   const loser = match.fighters.findIndex((f) => f.hp <= 0);
@@ -370,6 +399,7 @@ export function stateHash(match) {
     Math.round(x.vx * 1000) / 1000,
     Math.round(x.vy * 1000) / 1000,
     x.hp, Math.round(x.meter * 100) / 100, x.wins, x.state, x.facing,
+    x.combo, x.comboT,
     x.atk ? [x.atk.move, x.atk.t, x.atk.hitDone] : null,
   ]);
   return JSON.stringify({
@@ -377,6 +407,7 @@ export function stateHash(match) {
     phase: match.phase,
     round: match.round,
     timer: match.timer,
+    hitstop: match.hitstop,
     fighters: f,
     projectiles: match.projectiles.map((p) => [Math.round(p.x * 100) / 100, Math.round(p.y), p.life]),
     particles: match.particles.length,

@@ -54,6 +54,7 @@ export const MOVES = {
     recover: 9,
     push: 3.5,
     hitstun: 11,
+    hitstop: 3, // freeze frames on hit: pukulan terasa "nempel"
     meterGain: 8,
     height: 118,
   },
@@ -66,6 +67,7 @@ export const MOVES = {
     recover: 15,
     push: 6.5,
     hitstun: 17,
+    hitstop: 5,
     meterGain: 11,
     height: 112,
   },
@@ -78,6 +80,7 @@ export const MOVES = {
     recover: 18,
     push: 8,
     hitstun: 20,
+    hitstop: 7,
     meterCost: 50,
     meterGain: 0,
     projectileSpeed: 9.5,

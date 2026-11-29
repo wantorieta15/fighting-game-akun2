@@ -249,6 +249,12 @@ function drawFighter(ctx, f, frame) {
     ctx.closePath();
     ctx.fill();
   }
+  // Hit flash: the first ticks of a hit flash the fighter white.
+  if (f.state === 'hit' && f.stateT < 4) {
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    rr(ctx, -26, -126, 52, 126, 12);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -361,6 +367,18 @@ function drawHud(ctx, match) {
   ctx.fillText('METER · H = jurus', 40, 112);
   ctx.textAlign = 'right';
   ctx.fillText('METER · / = jurus', 1240, 112);
+  // Combo badges: a live streak is worth shouting about.
+  ctx.font = 'bold 15px sans-serif';
+  if (a.combo >= 2) {
+    ctx.fillStyle = '#ffd23f';
+    ctx.textAlign = 'left';
+    ctx.fillText(`KOMBO x${a.combo}!`, 40, 130);
+  }
+  if (b.combo >= 2) {
+    ctx.fillStyle = '#ffd23f';
+    ctx.textAlign = 'right';
+    ctx.fillText(`KOMBO x${b.combo}!`, 1240, 130);
+  }
   ctx.textAlign = 'center';
   ctx.font = 'bold 13px sans-serif';
   ctx.fillStyle = '#ffd23f';
@@ -457,7 +475,7 @@ export function drawMenu(ctx, frame, selectedMode) {
   ctx.fillText('ENTER = mulai  ·  R = ulang  ·  M = menu', 640, 462);
 }
 
-export function drawMatch(ctx, match, frame) {
+export function drawMatch(ctx, match, frame, paused = false) {
   ctx.save();
   if (match.shake > 0) {
     ctx.translate(Math.sin(match.tick * 1.7) * match.shake, Math.cos(match.tick * 2.3) * match.shake * 0.6);
@@ -471,6 +489,19 @@ export function drawMatch(ctx, match, frame) {
   drawParticles(ctx, match.particles);
   ctx.restore();
   drawHud(ctx, match);
+
+  if (paused) {
+    ctx.fillStyle = 'rgba(20, 8, 32, 0.6)';
+    ctx.fillRect(0, 150, VIEW_W, 120);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd23f';
+    ctx.font = 'bold 56px sans-serif';
+    ctx.fillText('JEDA', 640, 216);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('Tekan P untuk lanjut bertarung', 640, 250);
+    return;
+  }
 
   if (match.phase === 'intro') {
     const n = match.round;

@@ -26,11 +26,11 @@ Tidak perlu build, tidak perlu install apa pun: game ini file statis murni (HTML
 | Ayun Wajan | G | . |
 | Jurus Spesial | H | / |
 
-Mode: `1` = 2 pemain, `2` = lawan CPU, `3` = demo CPU vs CPU. `Enter` mulai, `R` tanding ulang, `M` kembali ke menu, `P` jeda. Jurus spesial butuh meter penuh 50 — meter terisi saat memukul dan saat terkena pukulan.
+Mode: `1` = 2 pemain, `2` = lawan CPU, `3` = demo CPU vs CPU. `Enter` mulai, `R` tanding ulang, `M` kembali ke menu, `P` jeda. Jurus spesial butuh meter penuh 50 — meter terisi saat memukul dan saat terkena pukulan. Setiap pukulan yang masuk memberi hitstop (pertarungan membeku sepersekian detik supaya pukulan terasa "nempel") dan membangun kombo — kombo x2 ke atas tampil di bawah health bar, dan putus kalau 1,25 detik tidak ada pukulan masuk.
 
 ## Determinisme
 
-Simulasi memakai fixed timestep 1/60 detik dan RNG ber-seed tetap (`game/src/rng.js`): tidak ada `Math.random()` atau `Date.now()` di jalur simulasi. Seed + input yang sama selalu menghasilkan pertarungan yang sama. Mode screenshot (`?shot=start|play|end&seed=N`) memajukan simulasi sejumlah tick tetap sebelum frame pertama, jadi setiap tangkapan layar dari URL yang sama identik.
+Simulasi memakai fixed timestep 1/60 detik dan RNG ber-seed tetap (`game/src/rng.js`): tidak ada `Math.random()` atau `Date.now()` di jalur simulasi. Seed + input yang sama selalu menghasilkan pertarungan yang sama (diuji: 3 seed, ribuan tick, hash state identik tiap tick). Hitstop dan kombo adalah counter di dalam sim, bukan jam dinding. Mode screenshot (`?shot=start|play|end&seed=N`) memajukan simulasi sejumlah tick tetap sebelum frame pertama, lalu membekukan frame itu — jadi setiap tangkapan layar dari URL yang sama identik piksel demi piksel.
 
 ## Struktur
 

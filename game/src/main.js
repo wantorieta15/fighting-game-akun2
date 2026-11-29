@@ -23,6 +23,11 @@ canvas.height = VIEW_H;
 const params = new URLSearchParams(window.location.search);
 const seed = Number(params.get('seed') || '1337') >>> 0 || 1337;
 const shot = params.get('shot') || '';
+// In a ?shot= URL the staged frame is frozen after the fast-forward below:
+// the sim never advances and the background animation uses one fixed frame,
+// so every capture of the same URL is pixel-identical.
+const shotMode = shot !== '';
+const SHOT_FRAME = 120;
 
 const MODES = ['2p', 'cpu', 'demo'];
 
@@ -32,6 +37,9 @@ let match = null;
 let brains = [makeAiBrain(), makeAiBrain()];
 let frame = 0;
 let paused = false;
+
+// Read-only handle for automated checks (devtools / tests): live state.
+window.__duel = { get match() { return match; }, get screen() { return screen; } };
 
 // Keyboard state. Held keys drive movement/block; edge keys (jump/attacks)
 // fire once per press and are consumed by the next sim tick.
@@ -146,6 +154,11 @@ const STEP_MS = 1000 / 60;
 function tick(now) {
   requestAnimationFrame(tick);
   frame++;
+  if (shotMode) {
+    if (screen === 'menu') drawMenu(ctx, SHOT_FRAME, selectedMode);
+    else if (match) drawMatch(ctx, match, SHOT_FRAME);
+    return;
+  }
   if (screen === 'menu') {
     drawMenu(ctx, frame, selectedMode);
     pressed.clear();
@@ -178,7 +191,7 @@ function tick(now) {
       if (match.phase === 'matchEnd' && match.phaseT > MATCH_END_TICKS) break;
     }
   }
-  drawMatch(ctx, match, frame);
+  drawMatch(ctx, match, frame, paused);
 }
 
 requestAnimationFrame(tick);
